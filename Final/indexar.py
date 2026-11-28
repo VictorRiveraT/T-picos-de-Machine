@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 
 import faiss
 from PIL import Image
@@ -36,7 +37,8 @@ def main():
     with connect() as conn:
         existing = {r[0] for r in conn.execute("SELECT filename FROM images")}
         seed_names = json.loads((BASE_DIR / "archivos.json").read_text(encoding="utf-8"))
-        seed = faiss.read_index(str(BASE_DIR / "index.faiss"))
+        os.chdir(BASE_DIR)
+        seed = faiss.read_index("index.faiss")
         if len(seed_names) != seed.ntotal or seed.d != 512:
             raise RuntimeError("La semilla FAISS no coincide con archivos.json")
         for start in range(0, len(seed_names), args.batch):

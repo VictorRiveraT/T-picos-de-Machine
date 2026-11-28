@@ -1,0 +1,15 @@
+*.py
+requirements*.txt
+Dockerfile*
+docker-compose.yml
+index*.faiss
+*.faiss
+data/
+imagenes/
+descargas/
+anotaciones/
+annotations/
+reportes/
+.venv/
+__pycache__/
+archivos.json

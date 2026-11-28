@@ -1,0 +1,1931 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PinSearch - Buscador Multimodal CLIP con CIR y Docker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --pinterest-red: #E60023;
+      --pinterest-red-hover: #ad081b;
+      --pinterest-red-dark: #800013;
+      --bg-color: #ffffff;
+      --bg-secondary: #f0f0f0;
+      --bg-hover: #e2e2e2;
+      --text-primary: #111111;
+      --text-secondary: #5f5f5f;
+      --text-muted: #767676;
+      --border-color: #e5e5e5;
+      --card-radius: 16px;
+      --pill-radius: 9999px;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.08);
+      --shadow-md: 0 4px 12px rgba(0,0,0,0.12);
+      --shadow-lg: 0 12px 28px rgba(0,0,0,0.18);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* HEADER PINTEREST */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-color);
+      padding: 0.75rem 1.5rem;
+    }
+
+    .header-content {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      text-decoration: none;
+      color: var(--pinterest-red);
+      font-weight: 800;
+      font-size: 1.25rem;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      background: var(--pinterest-red);
+      color: white;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.35rem;
+      font-weight: 900;
+      box-shadow: 0 2px 8px rgba(230,0,35,0.3);
+    }
+
+    .brand-text span {
+      color: var(--text-primary);
+      font-weight: 500;
+      font-size: 0.75rem;
+      display: block;
+      margin-top: -3px;
+    }
+
+    /* SEARCH BAR */
+    .search-wrapper {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-bar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      background: var(--bg-secondary);
+      border-radius: var(--pill-radius);
+      padding: 0.35rem 0.75rem 0.35rem 1.1rem;
+      border: 2px solid transparent;
+      transition: all 0.2s ease;
+    }
+
+    .search-bar:focus-within {
+      background: #ffffff;
+      border-color: #0084ff;
+      box-shadow: 0 0 0 4px rgba(0, 132, 255, 0.15);
+    }
+
+    .search-bar svg.search-icon {
+      width: 20px;
+      height: 20px;
+      fill: var(--text-muted);
+      margin-right: 0.6rem;
+      flex-shrink: 0;
+    }
+
+    .search-bar input[type="text"] {
+      width: 100%;
+      border: none;
+      background: transparent;
+      outline: none;
+      font-size: 0.95rem;
+      font-family: inherit;
+      color: var(--text-primary);
+      padding: 0.4rem 0;
+    }
+
+    .search-bar input[type="text"]::placeholder {
+      color: var(--text-muted);
+    }
+
+    .clear-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 4px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      border-radius: 50%;
+    }
+    .clear-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+
+    .camera-trigger {
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 6px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+      margin-left: 0.4rem;
+      transition: all 0.2s;
+    }
+    .camera-trigger:hover {
+      background: var(--bg-hover);
+      color: var(--pinterest-red);
+      transform: scale(1.05);
+    }
+
+    /* HISTORIAL DROPDOWN */
+    .history-dropdown {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      right: 0;
+      background: #ffffff;
+      border-radius: 20px;
+      box-shadow: var(--shadow-lg);
+      border: 1px solid var(--border-color);
+      padding: 0.75rem 0;
+      display: none;
+      z-index: 200;
+      animation: fadeIn 0.15s ease-out;
+    }
+    .history-dropdown.active { display: block; }
+
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.3rem 1.2rem 0.5rem;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .history-clear-all {
+      background: none;
+      border: none;
+      color: var(--pinterest-red);
+      cursor: pointer;
+      font-size: 0.75rem;
+      font-weight: 700;
+      font-family: inherit;
+    }
+    .history-clear-all:hover { text-decoration: underline; }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.6rem 1.2rem;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .history-item:hover { background: var(--bg-secondary); }
+
+    .history-item-left {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      color: var(--text-primary);
+      font-size: 0.92rem;
+      font-weight: 600;
+      flex: 1;
+    }
+    .history-item-left svg {
+      width: 16px;
+      height: 16px;
+      fill: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .history-delete-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--text-muted);
+      padding: 4px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.15s;
+    }
+    .history-delete-btn:hover { color: var(--pinterest-red); }
+
+    /* CONTROLS BAR */
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-shrink: 0;
+    }
+
+    .pill-btn {
+      padding: 0.55rem 1rem;
+      border-radius: var(--pill-radius);
+      border: 1px solid var(--border-color);
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      font-size: 0.88rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .pill-btn:hover {
+      background: var(--bg-hover);
+    }
+
+    .pill-btn.active {
+      background: var(--text-primary);
+      color: #ffffff;
+      border-color: var(--text-primary);
+    }
+
+    .pill-btn.primary {
+      background: var(--pinterest-red);
+      color: white;
+      border-color: var(--pinterest-red);
+    }
+    .pill-btn.primary:hover {
+      background: var(--pinterest-red-hover);
+    }
+
+    .pill-btn.saved-tab.active {
+      background: var(--pinterest-red);
+      color: white;
+      border-color: var(--pinterest-red);
+    }
+
+    .badge-count {
+      background: rgba(0,0,0,0.12);
+      color: inherit;
+      font-size: 0.75rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: var(--pill-radius);
+      margin-left: 2px;
+    }
+    .pill-btn.saved-tab.active .badge-count {
+      background: rgba(255,255,255,0.3);
+    }
+
+    .select-pill {
+      position: relative;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: var(--pill-radius);
+      padding: 0.45rem 0.85rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .select-pill select {
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    /* CHIPS CONTAINER */
+    .chips-bar {
+      max-width: 1440px;
+      width: 100%;
+      min-width: 0;
+      margin: 0.75rem auto 0;
+      padding: 0 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .chips-bar::-webkit-scrollbar { display: none; }
+
+    .chip {
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      border: none;
+      border-radius: var(--pill-radius);
+      padding: 0.4rem 0.9rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s;
+      flex-shrink: 0;
+    }
+    .chip:hover {
+      background: var(--bg-hover);
+      transform: translateY(-1px);
+    }
+
+    /* SUBIDA DE IMAGEN DROPZONE */
+    .image-upload-panel {
+      max-width: 720px;
+      width: 100%;
+      min-width: 0;
+      margin: 1.5rem auto 0;
+      padding: 0 1.5rem;
+      display: none;
+    }
+    .image-upload-panel.active {
+      display: block;
+      animation: fadeIn 0.25s ease-out;
+    }
+
+    .dropzone {
+      border: 2px dashed #b5b5b5;
+      background: #fafafa;
+      border-radius: 20px;
+      padding: 2.2rem 1.5rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      position: relative;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--pinterest-red);
+      background: #fff5f5;
+    }
+    .dropzone input[type="file"] {
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .dropzone-icon {
+      width: 48px;
+      height: 48px;
+      margin: 0 auto 0.75rem;
+      fill: var(--pinterest-red);
+    }
+    .dropzone h3 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+    }
+    .dropzone p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    /* PREVIEW CONTAINER */
+    .preview-container {
+      display: none;
+      margin-top: 1rem;
+      background: white;
+      border: 1px solid var(--border-color);
+      border-radius: var(--card-radius);
+      padding: 1rem;
+      align-items: center;
+      gap: 1rem;
+      box-shadow: var(--shadow-sm);
+    }
+    .preview-container.active { display: flex; }
+    .preview-img {
+      width: 80px;
+      height: 80px;
+      border-radius: 12px;
+      object-fit: cover;
+      border: 1px solid var(--border-color);
+    }
+    .preview-details { flex: 1; }
+    .preview-details h4 { font-size: 0.95rem; font-weight: 700; margin-bottom: 0.2rem; }
+    .preview-details p { font-size: 0.8rem; color: var(--text-secondary); }
+
+    /* PANEL BÚSQUEDA COMPUESTA (CIR) */
+    .cir-panel {
+      max-width: 840px;
+      width: 100%;
+      min-width: 0;
+      margin: 1.5rem auto 0;
+      padding: 0 1.5rem;
+      display: none;
+    }
+    .cir-panel.active {
+      display: block;
+      animation: fadeIn 0.25s ease-out;
+    }
+    .cir-card {
+      background: white;
+      border: 1px solid var(--border-color);
+      border-radius: 24px;
+      padding: 1.8rem;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      gap: 1.5rem;
+    }
+    @media (max-width: 1500px) {
+      .header-content {
+        display: grid;
+        grid-template-columns: auto auto minmax(0, 1fr) auto;
+        gap: 0.6rem;
+      }
+      .brand { grid-column: 1; grid-row: 1; }
+      .mode-tabs { grid-column: 2; grid-row: 1; }
+      .search-wrapper { grid-column: 3; grid-row: 1; min-width: 0; }
+      .search-bar input[type="text"] { min-width: 0; }
+      .search-submit { grid-column: 4; grid-row: 1; }
+      .search-filters {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        min-width: 0;
+        max-width: 100%;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .search-filters::-webkit-scrollbar { display: none; }
+      .search-filters > * { flex-shrink: 0; }
+    }
+    @media (max-width: 768px) {
+      .cir-card { flex-direction: column; }
+    }
+    .cir-image-col {
+      width: 200px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .cir-preview-img {
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: cover;
+      border-radius: 16px;
+      border: 2px dashed #ccc;
+      background: #fafafa;
+    }
+    .cir-form-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .cir-form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+    .cir-form-group label {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+    .cir-input {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      border-radius: var(--pill-radius);
+      border: 1.5px solid var(--border-color);
+      font-size: 0.95rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .cir-input:focus { border-color: #0084ff; }
+    .slider-container {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+    .slider-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    /* SAVED BOARD HEADER */
+    .board-header {
+      max-width: 1440px;
+      width: 100%;
+      min-width: 0;
+      margin: 1rem auto;
+      padding: 0 1.5rem;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 1rem;
+    }
+    .board-header.active { display: flex; }
+    .board-header h2 { font-size: 1.4rem; font-weight: 800; }
+    .board-actions { display: flex; gap: 0.6rem; }
+
+    /* STATS STATUS BAR */
+    .status-bar {
+      max-width: 1440px;
+      width: 100%;
+      min-width: 0;
+      margin: 1rem auto 0;
+      padding: 0 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+    .status-text {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-weight: 500;
+    }
+    .status-badge {
+      background: #e8f5e9;
+      color: #2e7d32;
+      font-weight: 700;
+      padding: 0.15rem 0.5rem;
+      border-radius: 6px;
+      font-size: 0.78rem;
+    }
+    .translation-pill {
+      background: #e3f2fd;
+      color: #1565c0;
+      padding: 0.2rem 0.6rem;
+      border-radius: var(--pill-radius);
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    /* MASONRY GRID PINTEREST */
+    main {
+      flex: 1;
+      max-width: 1440px;
+      margin: 1.25rem auto 3rem;
+      padding: 0 1.5rem;
+      width: 100%;
+    }
+
+    .masonry-grid {
+      columns: 4 280px;
+      column-gap: 16px;
+      width: 100%;
+    }
+
+    @media (max-width: 768px) {
+      header { padding: 0.6rem 1rem; }
+      .header-content {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        gap: 0.6rem;
+      }
+      .brand { grid-column: 1; grid-row: 1; }
+      .mode-tabs { grid-column: 2 / 4; grid-row: 1; justify-self: end; }
+      .search-wrapper { grid-column: 1 / 3; grid-row: 2; min-width: 0; }
+      .search-bar input[type="text"] { min-width: 0; }
+      .search-submit { grid-column: 3; grid-row: 2; }
+      .search-filters {
+        grid-column: 1 / -1;
+        grid-row: 3;
+        min-width: 0;
+        max-width: 100%;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .search-filters::-webkit-scrollbar { display: none; }
+      .search-filters > * { flex-shrink: 0; }
+      .status-text { flex-wrap: wrap; }
+    }
+    @media (max-width: 600px) {
+      main { padding: 0 1rem; }
+      .masonry-grid { columns: 2; column-gap: 12px; }
+      .brand-text { display: none; }
+      .pill-btn span.label { display: none; }
+      .mode-tabs { gap: 0.3rem; }
+      .mode-tabs .pill-btn { padding: 0.55rem 0.65rem; }
+    }
+    @media (max-width: 360px) {
+      .masonry-grid { columns: 1; }
+    }
+
+    .pin-card {
+      break-inside: avoid;
+      margin-bottom: 16px;
+      position: relative;
+      border-radius: var(--card-radius);
+      overflow: hidden;
+      cursor: pointer;
+      background: #e9e9e9;
+      transition: transform 0.25s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.25s;
+    }
+
+    .pin-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .pin-img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: var(--card-radius);
+      transition: transform 0.35s ease;
+    }
+    .pin-card:hover .pin-img {
+      transform: scale(1.03);
+    }
+
+    /* CARD OVERLAY */
+    .pin-overlay {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: linear-gradient(180deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0) 35%, rgba(0,0,0,0.75) 100%);
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px;
+      border-radius: var(--card-radius);
+      color: white;
+    }
+    .pin-card:hover .pin-overlay {
+      opacity: 1;
+    }
+
+    .overlay-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .overlay-top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sim-badge {
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: var(--pill-radius);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+
+    .sim-badge.high { background: rgba(46, 125, 50, 0.85); }
+
+    .btn-visual-search {
+      background: rgba(255, 255, 255, 0.9);
+      color: var(--text-primary);
+      border: none;
+      border-radius: var(--pill-radius);
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.2s;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    }
+    .btn-visual-search:hover {
+      background: #ffffff;
+      transform: scale(1.05);
+    }
+
+    .btn-save-pin {
+      background: var(--pinterest-red);
+      color: white;
+      border: none;
+      border-radius: var(--pill-radius);
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.2s;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    }
+    .btn-save-pin:hover {
+      background: var(--pinterest-red-hover);
+      transform: scale(1.05);
+    }
+    .btn-save-pin.saved {
+      background: #111111;
+      color: #ffffff;
+    }
+
+    .overlay-bottom {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .pin-caption {
+      font-size: 0.82rem;
+      font-weight: 600;
+      line-height: 1.25;
+      color: #ffffff;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .pin-rank {
+      font-size: 0.72rem;
+      color: rgba(255,255,255,0.85);
+      font-weight: 500;
+    }
+
+    /* SKELETON LOADING */
+    .skeleton-card {
+      break-inside: avoid;
+      margin-bottom: 16px;
+      border-radius: var(--card-radius);
+      background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+    }
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* TOAST FLOATING NOTIFICATION */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: #111111;
+      color: #ffffff;
+      padding: 0.75rem 1.4rem;
+      border-radius: var(--pill-radius);
+      font-size: 0.9rem;
+      font-weight: 700;
+      box-shadow: var(--shadow-lg);
+      z-index: 1200;
+      opacity: 0;
+      transition: all 0.3s cubic-bezier(0.2, 0, 0, 1);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      pointer-events: none;
+    }
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    /* MODAL PIN DETAIL */
+    .modal-backdrop {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(6px);
+      z-index: 1000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+    .modal-backdrop.active { display: flex; animation: fadeIn 0.2s ease-out; }
+
+    .modal-card {
+      background: white;
+      border-radius: 32px;
+      max-width: 900px;
+      width: 100%;
+      max-height: 90vh;
+      overflow: hidden;
+      display: flex;
+      box-shadow: var(--shadow-lg);
+      position: relative;
+    }
+
+    @media (max-width: 768px) {
+      .modal-card { flex-direction: column; max-height: 95vh; overflow-y: auto; }
+    }
+
+    .modal-image-side {
+      flex: 1.2;
+      background: #111;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .modal-image-side img {
+      width: 100%;
+      height: 100%;
+      max-height: 80vh;
+      object-fit: contain;
+    }
+
+    .modal-info-side {
+      flex: 1;
+      padding: 2.2rem 2rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.9);
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      z-index: 10;
+      transition: background 0.2s;
+    }
+    .modal-close:hover { background: #eee; }
+
+    .modal-meta-top {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 1.2rem;
+    }
+    .modal-title {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-bottom: 0.8rem;
+      line-height: 1.3;
+    }
+    .modal-desc {
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      margin-bottom: 1.5rem;
+    }
+    .modal-stats-list {
+      background: var(--bg-secondary);
+      border-radius: 16px;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      font-size: 0.85rem;
+      margin-bottom: 1.5rem;
+    }
+    .modal-stats-row {
+      display: flex;
+      justify-content: space-between;
+      color: var(--text-secondary);
+    }
+    .modal-stats-row strong {
+      color: var(--text-primary);
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .modal-actions-row {
+      display: flex;
+      gap: 0.6rem;
+    }
+
+    .btn-large {
+      padding: 0.8rem 1.2rem;
+      border-radius: var(--pill-radius);
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      transition: all 0.2s;
+      flex: 1;
+    }
+    .btn-large.primary {
+      background: var(--pinterest-red);
+      color: white;
+    }
+    .btn-large.primary:hover {
+      background: var(--pinterest-red-hover);
+    }
+    .btn-large.secondary {
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+    }
+    .btn-large.secondary:hover {
+      background: var(--bg-hover);
+    }
+    .btn-large.dark {
+      background: #111111;
+      color: white;
+    }
+
+    /* EMPTY / ERROR STATE */
+    .empty-state {
+      text-align: center;
+      padding: 4rem 1rem;
+      color: var(--text-muted);
+    }
+    .empty-state svg {
+      width: 64px;
+      height: 64px;
+      fill: #ccc;
+      margin-bottom: 1rem;
+    }
+    .empty-state h3 {
+      font-size: 1.2rem;
+      color: var(--text-primary);
+      margin-bottom: 0.4rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER PINTEREST -->
+  <header>
+    <div class="header-content">
+      <!-- LOGO -->
+      <div class="brand" onclick="limpiarTodo()">
+        <div class="brand-icon">P</div>
+        <div class="brand-text">
+          PinSearch
+          <span>CIR & Docker</span>
+        </div>
+      </div>
+
+      <!-- TABS TEXTO / IMAGEN / COMPUESTA / GUARDADOS -->
+      <div class="controls mode-tabs">
+        <button id="tab-texto" class="pill-btn active" onclick="cambiarTab('texto')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+          <span class="label">Texto</span>
+        </button>
+        <button id="tab-imagen" class="pill-btn" onclick="cambiarTab('imagen')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12m-3.2 0a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg>
+          <span class="label">Imagen</span>
+        </button>
+        <button id="tab-compuesta" class="pill-btn" onclick="cambiarTab('compuesta')" title="Búsqueda Compuesta Multimodal: Imagen + Modificador de Texto">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5z"/></svg>
+          <span class="label">Compuesta</span>
+        </button>
+        <button id="tab-guardados" class="pill-btn saved-tab" onclick="mostrarPinesGuardados()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+          <span class="label">Guardados</span>
+          <span class="badge-count" id="badge-saved-count">0</span>
+        </button>
+      </div>
+
+      <!-- SEARCH BAR -->
+      <div class="search-wrapper">
+        <div class="search-bar">
+          <svg class="search-icon" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+          <input type="text" id="query-input" placeholder="Buscar ideas, fotos ('a sleeping cat', 'perro en la playa')..."
+                 onkeydown="if(event.key==='Enter')ejecutarBusquedaTexto()"
+                 onfocus="mostrarHistorial()"
+                 oninput="toggleClearBtn()">
+          <button id="clear-search-btn" class="clear-btn" onclick="limpiarInput()">✕</button>
+          <button class="camera-trigger" title="Buscar por imagen" onclick="cambiarTab('imagen')">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12m-3.2 0a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg>
+          </button>
+        </div>
+
+        <!-- DROPDOWN HISTORIAL -->
+        <div id="history-dropdown" class="history-dropdown">
+          <div class="history-header">
+            <span>Búsquedas recientes</span>
+            <button class="history-clear-all" onclick="limpiarHistorialCompleto(event)">Borrar todo</button>
+          </div>
+          <div id="history-list"></div>
+        </div>
+      </div>
+
+      <button class="pill-btn primary search-submit" onclick="ejecutarBusquedaActual()">
+        Search
+      </button>
+
+      <!-- FILTROS: INDICE, UMBRAL Y CANTIDAD K -->
+      <div class="controls search-filters">
+        <div class="select-pill" title="Búsqueda vectorial PostgreSQL + pgvector">
+          <span id="label-indice">⚡ HNSW</span>
+          <select id="select-indice" onchange="actualizarIndiceUI()">
+            <option value="hnsw" selected>HNSW (Aproximado / Escalable)</option>
+            <option value="flat">Flat (Exacto / O(N))</option>
+          </select>
+        </div>
+
+        <div class="select-pill" title="Umbral de similitud mínima de confianza">
+          <span id="label-umbral">🎯 0%</span>
+          <select id="select-umbral" onchange="actualizarUmbralUI()">
+            <option value="0" selected>Umbral: 0% (Sin filtro)</option>
+            <option value="0.22">Umbral: 22% (Leve)</option>
+            <option value="0.26">Umbral: 26% (Medio)</option>
+            <option value="0.30">Umbral: 30% (Alto)</option>
+            <option value="0.35">Umbral: 35% (Muy estricto)</option>
+          </select>
+        </div>
+
+        <div class="select-pill" title="Cantidad de resultados">
+          <span id="label-k">k: 6</span>
+          <select id="select-k" onchange="actualizarK()">
+            <option value="6" selected>6 resultados</option>
+            <option value="12">12 resultados</option>
+            <option value="24">24 resultados</option>
+          </select>
+        </div>
+
+        <a href="/v1" class="pill-btn" style="text-decoration: none; font-size: 0.82rem; background: #fff; border-color: #ccc;" title="Comparar con la primera versión (Mockup del PDF)">
+          📄 Ver Versión 1
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- CHIPS DE CONSULTA RAPIDA -->
+  <div class="chips-bar" id="chips-bar">
+    <button class="chip" onclick="buscarChip('a sleeping cat')">🐱 Gatos durmiendo</button>
+    <button class="chip" onclick="buscarChip('sports car driving fast')">🏎️ Autos deportivos</button>
+    <button class="chip" onclick="buscarChip('delicious pizza with cheese')">🍕 Pizza gourmet</button>
+    <button class="chip" onclick="buscarChip('airplane flying in the blue sky')">✈️ Aviones en el cielo</button>
+    <button class="chip" onclick="buscarChip('dog playing on the beach')">🏖️ Perros en la playa</button>
+    <button class="chip" onclick="buscarChip('cup of hot coffee on wooden table')">☕ Taza de café</button>
+    <button class="chip" onclick="buscarChip('vintage bicycle in a street')">🚲 Bicicletas urbanas</button>
+    <button class="chip" onclick="buscarChip('snowboarder jumping on snowy mountain')">🏂 Snowboard en nieve</button>
+  </div>
+
+  <!-- PANEL DE BUSQUEDA POR IMAGEN (DROPZONE) -->
+  <div id="panel-imagen" class="image-upload-panel">
+    <div class="dropzone" id="dropzone" onclick="document.getElementById('input-file').click()">
+      <svg class="dropzone-icon" viewBox="0 0 24 24"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>
+      <h3>Sube una imagen o arrástrala aquí</h3>
+      <p>Búsqueda por similitud visual mediante representaciones CLIP (Image-to-Image)</p>
+      <input type="file" id="input-file" accept="image/*" onchange="seleccionarArchivo(this.files[0])">
+    </div>
+
+    <!-- PREVIEW -->
+    <div id="preview-box" class="preview-container">
+      <img id="preview-img" class="preview-img" src="" alt="Vista previa">
+      <div class="preview-details">
+        <h4 id="preview-filename">nombre_archivo.jpg</h4>
+        <p id="preview-size">Tamaño: 0 KB</p>
+      </div>
+      <button class="pill-btn primary" onclick="ejecutarBusquedaImagen()">
+        Buscar Pines Similares
+      </button>
+      <button class="pill-btn" onclick="cancelarImagen()">
+        Cambiar
+      </button>
+    </div>
+  </div>
+
+  <!-- PANEL DE BÚSQUEDA COMPUESTA (COMPOSED IMAGE RETRIEVAL - CIR) -->
+  <div id="panel-compuesta" class="cir-panel">
+    <div class="cir-card">
+      <div class="cir-image-col">
+        <img id="cir-preview-img" class="cir-preview-img" src="/imagenes/000000125850.jpg" alt="Imagen base">
+        <button class="pill-btn" style="width: 100%; font-size: 0.8rem; justify-content: center;" onclick="document.getElementById('cir-file-input').click()">
+          Cambiar foto base
+        </button>
+        <input type="file" id="cir-file-input" accept="image/*" style="display: none;" onchange="seleccionarArchivoCIR(this.files[0])">
+      </div>
+      <div class="cir-form-col">
+        <div>
+          <div class="cir-form-group">
+            <label>1. Modificador Textual (¿Qué deseas agregar o cambiar?):</label>
+            <input type="text" id="cir-modifier-input" class="cir-input" placeholder="ej: 'en la nieve', 'en una mesa de madera', 'de noche', 'color rojo'" value="in a snowy winter outdoor" onkeydown="if(event.key==='Enter')ejecutarBusquedaCompuesta()">
+          </div>
+
+          <div class="cir-form-group" style="margin-top: 1rem;">
+            <label>2. Balance de Fusión Vectorial en CLIP (Alpha):</label>
+            <div class="slider-container">
+              <input type="range" id="cir-alpha-slider" min="0.1" max="0.9" step="0.05" value="0.6" oninput="actualizarLabelAlpha(this.value)">
+              <div class="slider-labels">
+                <span id="label-alpha-img">🖼️ Imagen: 60%</span>
+                <span id="label-alpha-text">📝 Texto: 40%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button class="pill-btn primary" style="padding: 0.8rem; justify-content: center; font-size: 0.95rem;" onclick="ejecutarBusquedaCompuesta()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5z"/></svg>
+          Buscar Pin Compuesto (CIR)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HEADER DE TABLERO DE PINES GUARDADOS -->
+  <div id="board-header" class="board-header">
+    <div>
+      <h2 id="board-title">Mis Pines Guardados</h2>
+      <p style="color: var(--text-secondary); font-size: 0.9rem;" id="board-subtitle">Colección privada guardada en tu navegador</p>
+    </div>
+    <div class="board-actions">
+      <button class="pill-btn" onclick="volverDeGuardados()">
+        ← Volver a Búsqueda
+      </button>
+      <button class="pill-btn" style="color: var(--pinterest-red);" onclick="vaciarTableroGuardados()">
+        Vaciar Tablero
+      </button>
+    </div>
+  </div>
+
+  <!-- BARRA DE ESTADO / METRICAS -->
+  <div class="status-bar" id="status-bar" style="display: none;">
+    <div class="status-text">
+      <span id="status-counts">0 pines encontrados</span>
+      <span>•</span>
+      <span class="status-badge" id="status-latencia">0 ms</span>
+      <span>•</span>
+      <span id="status-modo-desc">Índice HNSW</span>
+    </div>
+    <div id="status-translation" class="translation-pill" style="display: none;">
+      <span>💡 Traducido al inglés:</span>
+      <strong id="translation-text">"a sleeping cat"</strong>
+    </div>
+  </div>
+
+  <!-- MASONRY GRID -->
+  <main>
+    <div id="grid-resultados" class="masonry-grid"></div>
+  </main>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="toast">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+    <span id="toast-text">Pin guardado en tu tablero</span>
+  </div>
+
+  <!-- MODAL DE DETALLE PIN -->
+  <div id="pin-modal" class="modal-backdrop" onclick="cerrarModal(event)">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <button class="modal-close" onclick="cerrarModal()">✕</button>
+      <div class="modal-image-side">
+        <img id="modal-img" src="" alt="Pin grande">
+      </div>
+      <div class="modal-info-side">
+        <div>
+          <div class="modal-meta-top">
+            <span class="sim-badge high" id="modal-sim-badge">95% similitud</span>
+            <span class="status-badge" id="modal-rank">#1 Resultado</span>
+          </div>
+          <h2 class="modal-title" id="modal-title">Fotografía COCO</h2>
+          <p class="modal-desc" id="modal-desc">Descripción oficial de la imagen</p>
+
+          <div class="modal-stats-list">
+            <div class="modal-stats-row">
+              <span>Nombre de archivo:</span>
+              <strong id="modal-filename">000000000000.jpg</strong>
+            </div>
+            <div class="modal-stats-row">
+              <span>Similitud de Coseno:</span>
+              <strong id="modal-cos-score">0.8924</strong>
+            </div>
+            <div class="modal-stats-row">
+              <span>Espacio Vectorial:</span>
+              <strong>CLIP ViT-B/32 (512-dim)</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn-large primary" id="btn-modal-save" onclick="guardarPinDesdeModal()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+            <span id="btn-modal-save-text">Guardar en mi tablero</span>
+          </button>
+          <div class="modal-actions-row">
+            <button class="btn-large secondary" onclick="componerConPinModal()">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5z"/></svg>
+              Componer CIR
+            </button>
+            <button class="btn-large secondary" id="btn-modal-similar" onclick="buscarSimilaresDesdeModal()">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12m-3.2 0a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg>
+              Similares
+            </button>
+            <a id="btn-modal-open" class="btn-large secondary" href="" target="_blank" download>
+              Descargar
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let pestanaActual = 'texto';
+    let archivoSeleccionado = null;
+    let pinSeleccionado = null;
+    let ultimosResultados = null;
+
+    // CIR STATE
+    let cirPinId = '000000125850.jpg';
+    let cirFile = null;
+
+    // LOCAL STORAGE KEYS
+    const STORAGE_KEY_SAVED = 'pinsearch_saved_pins_v1';
+    const STORAGE_KEY_HISTORY = 'pinsearch_search_history_v1';
+
+    // Inicialización
+    window.addEventListener('DOMContentLoaded', () => {
+      actualizarContadorGuardados();
+      ejecutarBusquedaTexto('a cozy cat sleeping');
+
+      // Cerrar dropdown de historial al hacer clic afuera
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('.search-wrapper')) {
+          ocultarHistorial();
+        }
+      });
+    });
+
+    // TOAST NOTIFICATIONS
+    let toastTimer = null;
+    function mostrarToast(mensaje) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-text').textContent = mensaje;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('show');
+      }, 2400);
+    }
+
+    // GESTIÓN DE PINES GUARDADOS (BOARD / FAVORITOS)
+    function obtenerPinesGuardados() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY_SAVED)) || {};
+      } catch {
+        return {};
+      }
+    }
+
+    function esPinGuardado(id) {
+      const guardados = obtenerPinesGuardados();
+      return !!guardados[id];
+    }
+
+    function toggleGuardarPin(pin, event) {
+      if (event) event.stopPropagation();
+      const guardados = obtenerPinesGuardados();
+      const yaEstaGuardado = !!guardados[pin.id];
+
+      if (yaEstaGuardado) {
+        delete guardados[pin.id];
+        mostrarToast('Eliminado de tus pines guardados');
+      } else {
+        guardados[pin.id] = {
+          id: pin.id,
+          url: pin.url,
+          score: pin.score || 1.0,
+          porcentaje: pin.porcentaje || 100,
+          caption: pin.caption || 'Fotografía guardada'
+        };
+        mostrarToast('📌 Pin guardado en tu tablero');
+      }
+
+      localStorage.setItem(STORAGE_KEY_SAVED, JSON.stringify(guardados));
+      actualizarContadorGuardados();
+
+      if (pestanaActual === 'guardados') {
+        mostrarPinesGuardados();
+      } else {
+        const btn = document.getElementById(`btn-save-${pin.id}`);
+        if (btn) {
+          const guardadoAhora = !yaEstaGuardado;
+          btn.classList.toggle('saved', guardadoAhora);
+          btn.innerHTML = guardadoAhora ? 'Guardado ✓' : 'Guardar';
+        }
+      }
+    }
+
+    function actualizarContadorGuardados() {
+      const guardados = obtenerPinesGuardados();
+      const count = Object.keys(guardados).length;
+      document.getElementById('badge-saved-count').textContent = count;
+    }
+
+    function mostrarPinesGuardados() {
+      pestanaActual = 'guardados';
+      document.getElementById('tab-texto').classList.remove('active');
+      document.getElementById('tab-imagen').classList.remove('active');
+      document.getElementById('tab-compuesta').classList.remove('active');
+      document.getElementById('tab-guardados').classList.add('active');
+
+      document.getElementById('panel-imagen').classList.remove('active');
+      document.getElementById('panel-compuesta').classList.remove('active');
+      document.getElementById('chips-bar').style.display = 'none';
+      document.getElementById('status-bar').style.display = 'none';
+
+      const guardados = obtenerPinesGuardados();
+      const listaPines = Object.values(guardados);
+
+      const boardHeader = document.getElementById('board-header');
+      boardHeader.classList.add('active');
+      document.getElementById('board-title').textContent = `Mis Pines Guardados (${listaPines.length})`;
+
+      const grid = document.getElementById('grid-resultados');
+      if (listaPines.length === 0) {
+        grid.innerHTML = `
+          <div class="empty-state">
+            <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+            <h3>Aún no tienes pines guardados</h3>
+            <p>Haz clic en el botón "Guardar" en cualquier pin para coleccionarlo aquí.</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = listaPines.map((r, i) => `
+        <div class="pin-card" onclick='abrirModal(${JSON.stringify(r)}, ${i + 1})'>
+          <img class="pin-img" src="${r.url}" alt="${r.caption}" loading="lazy" onerror="this.src='https://placehold.co/400x300?text=Imagen'">
+          <div class="pin-overlay">
+            <div class="overlay-top">
+              <span class="sim-badge high">Colección</span>
+              <div class="overlay-top-actions">
+                <button class="btn-visual-search" onclick="event.stopPropagation(); buscarSimilares('${r.id}')" title="Buscar imágenes similares">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12m-3.2 0a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg>
+                  Similares
+                </button>
+                <button class="btn-save-pin saved" onclick="toggleGuardarPin(${JSON.stringify(r)}, event)" title="Quitar de guardados">
+                  Quitar
+                </button>
+              </div>
+            </div>
+            <div class="overlay-bottom">
+              <div class="pin-caption">${r.caption}</div>
+              <div class="pin-rank">${r.id}</div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function volverDeGuardados() {
+      document.getElementById('board-header').classList.remove('active');
+      cambiarTab('texto');
+      if (ultimosResultados) {
+        renderizarResultados(ultimosResultados);
+      } else {
+        ejecutarBusquedaTexto('nature and animals');
+      }
+    }
+
+    function vaciarTableroGuardados() {
+      if (confirm('¿Deseas vaciar todos tus pines guardados?')) {
+        localStorage.removeItem(STORAGE_KEY_SAVED);
+        actualizarContadorGuardados();
+        mostrarPinesGuardados();
+        mostrarToast('Tablero de guardados vaciado');
+      }
+    }
+
+    // HISTORIAL DE BÚSQUEDAS RECIENTES
+    function obtenerHistorial() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY_HISTORY)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function guardarEnHistorial(texto) {
+      const q = texto.trim();
+      if (!q) return;
+      let history = obtenerHistorial();
+      history = history.filter(item => item.toLowerCase() !== q.toLowerCase());
+      history.unshift(q);
+      if (history.length > 7) history = history.slice(0, 7);
+      localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(history));
+    }
+
+    function mostrarHistorial() {
+      const history = obtenerHistorial();
+      const dropdown = document.getElementById('history-dropdown');
+      const list = document.getElementById('history-list');
+
+      if (history.length === 0) {
+        dropdown.classList.remove('active');
+        return;
+      }
+
+      list.innerHTML = history.map(item => `
+        <div class="history-item" onclick="seleccionarHistorial('${item.replace(/'/g, "\\'")}')">
+          <div class="history-item-left">
+            <svg viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>
+            <span>${item}</span>
+          </div>
+          <button class="history-delete-btn" onclick="eliminarDeHistorial('${item.replace(/'/g, "\\'")}', event)" title="Eliminar de historial">✕</button>
+        </div>
+      `).join('');
+
+      dropdown.classList.add('active');
+    }
+
+    function ocultarHistorial() {
+      document.getElementById('history-dropdown').classList.remove('active');
+    }
+
+    function seleccionarHistorial(texto) {
+      document.getElementById('query-input').value = texto;
+      toggleClearBtn();
+      ocultarHistorial();
+      ejecutarBusquedaTexto(texto);
+    }
+
+    function eliminarDeHistorial(texto, event) {
+      if (event) event.stopPropagation();
+      let history = obtenerHistorial();
+      history = history.filter(item => item !== texto);
+      localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(history));
+      mostrarHistorial();
+    }
+
+    function limpiarHistorialCompleto(event) {
+      if (event) event.stopPropagation();
+      localStorage.removeItem(STORAGE_KEY_HISTORY);
+      ocultarHistorial();
+      mostrarToast('Historial de búsquedas borrado');
+    }
+
+    // INTERFAZ Y CONTROLES
+    function toggleClearBtn() {
+      const val = document.getElementById('query-input').value;
+      document.getElementById('clear-search-btn').style.display = val ? 'flex' : 'none';
+    }
+
+    function limpiarInput() {
+      document.getElementById('query-input').value = '';
+      toggleClearBtn();
+      document.getElementById('query-input').focus();
+    }
+
+    function limpiarTodo() {
+      limpiarInput();
+      document.getElementById('board-header').classList.remove('active');
+      cambiarTab('texto');
+      ejecutarBusquedaTexto('nature and animals');
+    }
+
+    function cambiarTab(tab) {
+      pestanaActual = tab;
+      const esTexto = tab === 'texto';
+      const esImagen = tab === 'imagen';
+      const esCompuesta = tab === 'compuesta';
+
+      document.getElementById('tab-texto').classList.toggle('active', esTexto);
+      document.getElementById('tab-imagen').classList.toggle('active', esImagen);
+      document.getElementById('tab-compuesta').classList.toggle('active', esCompuesta);
+      document.getElementById('tab-guardados').classList.remove('active');
+      document.getElementById('board-header').classList.remove('active');
+
+      document.getElementById('panel-imagen').classList.toggle('active', esImagen);
+      document.getElementById('panel-compuesta').classList.toggle('active', esCompuesta);
+      document.getElementById('chips-bar').style.display = esTexto ? 'flex' : 'none';
+
+      if (esTexto) {
+        document.getElementById('query-input').focus();
+      }
+    }
+
+    function actualizarIndiceUI() {
+      const modo = document.getElementById('select-indice').value;
+      document.getElementById('label-indice').textContent = modo === 'hnsw' ? '⚡ HNSW' : '🎯 Flat';
+    }
+
+    function actualizarUmbralUI() {
+      const val = parseFloat(document.getElementById('select-umbral').value);
+      document.getElementById('label-umbral').textContent = `🎯 ${Math.round(val * 100)}%`;
+      if (ultimosResultados && pestanaActual === 'texto') {
+        ejecutarBusquedaTexto();
+      }
+    }
+
+    function actualizarK() {
+      const k = document.getElementById('select-k').value;
+      document.getElementById('label-k').textContent = `k: ${k}`;
+    }
+
+    function buscarChip(texto) {
+      cambiarTab('texto');
+      document.getElementById('query-input').value = texto;
+      toggleClearBtn();
+      ejecutarBusquedaTexto(texto);
+    }
+
+    function ejecutarBusquedaActual() {
+      if (pestanaActual === 'texto') {
+        ejecutarBusquedaTexto();
+      } else if (pestanaActual === 'imagen') {
+        ejecutarBusquedaImagen();
+      } else if (pestanaActual === 'compuesta') {
+        ejecutarBusquedaCompuesta();
+      } else {
+        cambiarTab('texto');
+        ejecutarBusquedaTexto();
+      }
+    }
+
+    // DROPZONE & SELECCIÓN DE IMAGEN
+    const dropzone = document.getElementById('dropzone');
+    ['dragenter', 'dragover'].forEach(name => {
+      dropzone.addEventListener(name, (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
+    });
+    ['dragleave', 'drop'].forEach(name => {
+      dropzone.addEventListener(name, (e) => { e.preventDefault(); dropzone.classList.remove('dragover'); });
+    });
+    dropzone.addEventListener('drop', (e) => {
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        seleccionarArchivo(e.dataTransfer.files[0]);
+      }
+    });
+
+    function seleccionarArchivo(file) {
+      if (!file) return;
+      archivoSeleccionado = file;
+      document.getElementById('preview-filename').textContent = file.name;
+      document.getElementById('preview-size').textContent = `Tamaño: ${(file.size / 1024).toFixed(1)} KB`;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        document.getElementById('preview-img').src = e.target.result;
+        document.getElementById('preview-box').classList.add('active');
+        document.getElementById('dropzone').style.display = 'none';
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function cancelarImagen() {
+      archivoSeleccionado = null;
+      document.getElementById('input-file').value = '';
+      document.getElementById('preview-box').classList.remove('active');
+      document.getElementById('dropzone').style.display = 'block';
+    }
+
+    // GESTIÓN DE CIR (BÚSQUEDA COMPUESTA)
+    function actualizarLabelAlpha(val) {
+      const alpha = parseFloat(val);
+      const pctImg = Math.round(alpha * 100);
+      const pctText = 100 - pctImg;
+      document.getElementById('label-alpha-img').textContent = `🖼️ Imagen: ${pctImg}%`;
+      document.getElementById('label-alpha-text').textContent = `📝 Texto: ${pctText}%`;
+    }
+
+    function seleccionarArchivoCIR(file) {
+      if (!file) return;
+      cirFile = file;
+      cirPinId = null;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        document.getElementById('cir-preview-img').src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function componerConPinModal() {
+      if (!pinSeleccionado) return;
+      cirPinId = pinSeleccionado.id;
+      cirFile = null;
+      document.getElementById('cir-preview-img').src = pinSeleccionado.url;
+      cerrarModal();
+      cambiarTab('compuesta');
+      document.getElementById('cir-modifier-input').focus();
+      mostrarToast(`Pin ${pinSeleccionado.id} cargado como base para CIR`);
+    }
+
+    // MOSTRAR SKELETON
+    function mostrarSkeleton() {
+      document.getElementById('board-header').classList.remove('active');
+      const k = parseInt(document.getElementById('select-k').value) || 6;
+      const heights = [280, 360, 240, 320, 400, 300, 350, 260];
+      const html = Array.from({ length: k }).map((_, i) =>
+        `<div class="skeleton-card" style="height: ${heights[i % heights.length]}px;"></div>`
+      ).join('');
+      document.getElementById('grid-resultados').innerHTML = html;
+      document.getElementById('status-bar').style.display = 'none';
+    }
+
+    // RENDERIZAR RESULTADOS ESTILO PINTEREST
+    function renderizarResultados(data) {
+      ultimosResultados = data;
+      const grid = document.getElementById('grid-resultados');
+      if (!data.resultados || data.resultados.length === 0) {
+        const umbralVal = Math.round((data.umbral || 0) * 100);
+        grid.innerHTML = `
+          <div class="empty-state">
+            <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+            <h3>No se encontraron resultados</h3>
+            <p>${umbralVal > 0 ? `Ningún pin superó el umbral del ${umbralVal}%. Prueba reduciendo el umbral de confianza a 0%.` : 'Intenta con otra palabra clave o selecciona un ejemplo de arriba.'}</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = data.resultados.map((r, i) => {
+        const guardado = esPinGuardado(r.id);
+        return `
+        <div class="pin-card" onclick='abrirModal(${JSON.stringify(r)}, ${i + 1})'>
+          <img class="pin-img" src="${r.url}" alt="${r.caption}" loading="lazy" onerror="this.src='https://placehold.co/400x300?text=Imagen'">
+          <div class="pin-overlay">
+            <div class="overlay-top">
+              <span class="sim-badge ${r.score >= 0.28 ? 'high' : ''}">
+                ${r.porcentaje}% match
+              </span>
+              <div class="overlay-top-actions">
+                <button class="btn-visual-search" onclick="event.stopPropagation(); buscarSimilares('${r.id}')" title="Buscar imágenes similares a esta">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12m-3.2 0a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg>
+                  Similares
+                </button>
+                <button id="btn-save-${r.id}" class="btn-save-pin ${guardado ? 'saved' : ''}" onclick='toggleGuardarPin(${JSON.stringify(r)}, event)' title="Guardar pin en tu colección">
+                  ${guardado ? 'Guardado ✓' : 'Guardar'}
+                </button>
+              </div>
+            </div>
+            <div class="overlay-bottom">
+              <div class="pin-caption">${r.caption}</div>
+              <div class="pin-rank">#${i + 1} más similar · ${r.id}</div>
+            </div>
+          </div>
+        </div>
+      `}).join('');
+
+      // Actualizar Status Bar
+      const statusBar = document.getElementById('status-bar');
+      statusBar.style.display = 'flex';
+      document.getElementById('status-counts').textContent = `${data.resultados.length} pines encontrados`;
+      document.getElementById('status-latencia').textContent = `${data.tiempo_total_ms} ms (índice: ${data.tiempo_indice_ms} ms)`;
+      document.getElementById('status-modo-desc').textContent = `PostgreSQL pgvector: ${data.modo.toUpperCase()}`;
+
+      const transEl = document.getElementById('status-translation');
+      if (data.traducido && data.query_procesada) {
+        transEl.style.display = 'flex';
+        document.getElementById('translation-text').textContent = `"${data.query_original}" ➔ "${data.query_procesada}"`;
+      } else if (data.tipo === 'composed_image_retrieval' && data.traducido) {
+        transEl.style.display = 'flex';
+        document.getElementById('translation-text').textContent = `CIR traducido: "${data.modificador_original}" ➔ "${data.modificador_procesado}"`;
+      } else {
+        transEl.style.display = 'none';
+      }
+    }
+
+    // BUSCADORES
+    async function ejecutarBusquedaTexto(queryTexto) {
+      const q = queryTexto || document.getElementById('query-input').value.trim();
+      if (!q) return;
+
+      ocultarHistorial();
+      guardarEnHistorial(q);
+
+      const modo = document.getElementById('select-indice').value;
+      const k = document.getElementById('select-k').value;
+      const umbral = document.getElementById('select-umbral').value;
+
+      mostrarSkeleton();
+
+      try {
+        const url = `/api/buscar/texto?q=${encodeURIComponent(q)}&k=${k}&modo=${modo}&traducir=true&umbral=${umbral}`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('Error al buscar texto');
+        const data = await res.json();
+        renderizarResultados(data);
+      } catch (err) {
+        console.error(err);
+        document.getElementById('grid-resultados').innerHTML = `
+          <div class="empty-state">
+            <h3>Error al conectar con el servidor</h3>
+            <p>${err.message}</p>
+          </div>
+        `;
+      }
+    }
+
+    async function ejecutarBusquedaImagen() {
+      if (!archivoSeleccionado) {
+        alert('Por favor selecciona o arrastra una imagen primero');
+        return;
+      }
+
+      const modo = document.getElementById('select-indice').value;
+      const k = document.getElementById('select-k').value;
+      const umbral = document.getElementById('select-umbral').value;
+
+      mostrarSkeleton();
+
+      const form = new FormData();
+      form.append('archivo', archivoSeleccionado);
+
+      try {
+        const url = `/api/buscar/imagen?k=${k}&modo=${modo}&umbral=${umbral}`;
+        const res = await fetch(url, { method: 'POST', body: form });
+        if (!res.ok) throw new Error('Error al procesar la imagen');
+        const data = await res.json();
+        renderizarResultados(data);
+      } catch (err) {
+        console.error(err);
+        document.getElementById('grid-resultados').innerHTML = `
+          <div class="empty-state">
+            <h3>Error al procesar la imagen</h3>
+            <p>${err.message}</p>
+          </div>
+        `;
+      }
+    }
+
+    async function buscarSimilares(idImagen) {
+      const modo = document.getElementById('select-indice').value;
+      const k = document.getElementById('select-k').value;
+      const umbral = document.getElementById('select-umbral').value;
+
+      mostrarSkeleton();
+
+      try {
+        const url = `/api/buscar/similar?id=${encodeURIComponent(idImagen)}&k=${k}&modo=${modo}&umbral=${umbral}`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('Error en búsqueda visual');
+        const data = await res.json();
+        renderizarResultados(data);
+
+        document.getElementById('status-translation').style.display = 'flex';
+        document.getElementById('translation-text').textContent = `Visual Search a partir de ${idImagen}`;
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function ejecutarBusquedaCompuesta() {
+      const modifier = document.getElementById('cir-modifier-input').value.trim();
+      if (!modifier) {
+        alert('Por favor ingresa un modificador de texto para componer la búsqueda');
+        return;
+      }
+
+      const modo = document.getElementById('select-indice').value;
+      const k = document.getElementById('select-k').value;
+      const umbral = document.getElementById('select-umbral').value;
+      const alpha = document.getElementById('cir-alpha-slider').value;
+
+      mostrarSkeleton();
+
+      const form = new FormData();
+      form.append('texto_modificador', modifier);
+      form.append('peso_imagen', alpha);
+      form.append('k', k);
+      form.append('modo', modo);
+      form.append('umbral', umbral);
+
+      if (cirFile) {
+        form.append('archivo', cirFile);
+      } else if (cirPinId) {
+        form.append('id_imagen', cirPinId);
+      } else {
+        form.append('id_imagen', '000000125850.jpg');
+      }
+
+      try {
+        const res = await fetch('/api/buscar/compuesta', { method: 'POST', body: form });
+        if (!res.ok) {
+          const errData = await res.json();
+          throw new Error(errData.detail || 'Error en búsqueda compuesta');
+        }
+        const data = await res.json();
+        renderizarResultados(data);
+      } catch (err) {
+        console.error(err);
+        document.getElementById('grid-resultados').innerHTML = `
+          <div class="empty-state">
+            <h3>Error en Búsqueda Compuesta</h3>
+            <p>${err.message}</p>
+          </div>
+        `;
+      }
+    }
+
+    // MODAL LIGHTBOX
+    function abrirModal(pin, rank) {
+      pinSeleccionado = pin;
+      document.getElementById('modal-img').src = pin.url;
+      document.getElementById('modal-title').textContent = pin.caption || 'Fotografía COCO';
+      document.getElementById('modal-desc').textContent = `Imagen id: ${pin.id} indexada en el espacio de características multimodal CLIP ViT-B/32.`;
+      document.getElementById('modal-filename').textContent = pin.id;
+      document.getElementById('modal-cos-score').textContent = pin.score;
+      document.getElementById('modal-sim-badge').textContent = `${pin.porcentaje}% Similitud`;
+      document.getElementById('modal-rank').textContent = `#${rank} Resultado`;
+      document.getElementById('btn-modal-open').href = pin.url;
+
+      actualizarBotonModalGuardar();
+      document.getElementById('pin-modal').classList.add('active');
+    }
+
+    function actualizarBotonModalGuardar() {
+      if (!pinSeleccionado) return;
+      const guardado = esPinGuardado(pinSeleccionado.id);
+      const btn = document.getElementById('btn-modal-save');
+      const text = document.getElementById('btn-modal-save-text');
+
+      if (guardado) {
+        btn.classList.remove('primary');
+        btn.classList.add('dark');
+        text.textContent = 'Guardado en tu tablero ✓';
+      } else {
+        btn.classList.add('primary');
+        btn.classList.remove('dark');
+        text.textContent = 'Guardar en mi tablero';
+      }
+    }
+
+    function guardarPinDesdeModal() {
+      if (pinSeleccionado) {
+        toggleGuardarPin(pinSeleccionado);
+        actualizarBotonModalGuardar();
+      }
+    }
+
+    function cerrarModal(e) {
+      if (!e || e.target === document.getElementById('pin-modal') || e.target.classList.contains('modal-close')) {
+        document.getElementById('pin-modal').classList.remove('active');
+      }
+    }
+
+    function buscarSimilaresDesdeModal() {
+      if (pinSeleccionado) {
+        cerrarModal();
+        buscarSimilares(pinSeleccionado.id);
+      }
+    }
+  </script>
+</body>
+</html>

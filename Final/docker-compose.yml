@@ -22,7 +22,8 @@ services:
       dockerfile: Dockerfile
     container_name: pinsearch-multimodal
     ports:
-      - "127.0.0.1:8000:8000"
+      - "80:8000"
+      - "8000:8000"
     volumes:
       - ./imagenes:/app/imagenes
       - ./anotaciones:/app/anotaciones
