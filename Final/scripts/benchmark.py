@@ -16,9 +16,10 @@ if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
 from app.catalogo import connect
+from app.model_config import MODEL_ID
 
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 INDEX_SETTINGS = {"m": 32, "ef_construction": 100, "ef_search": 100}
 
 
@@ -81,7 +82,7 @@ def execute(args):
         count, max_id, latest = conn.execute("SELECT count(*), max(id), max(created_at) FROM images").fetchone()
     if max(args.sizes) > count or min(args.sizes) < args.k:
         raise ValueError(f"Los tamaños deben estar entre k={args.k} y las {count} imágenes presentes")
-    key = {"schema": SCHEMA_VERSION, "count": count, "max_id": max_id,
+    key = {"schema": SCHEMA_VERSION, "model_id": MODEL_ID, "count": count, "max_id": max_id,
            "latest": latest.isoformat(), "sizes": args.sizes, "queries": args.queries,
            "k": args.k, "noise": args.noise, "seed": 42,
            "index_settings": INDEX_SETTINGS,
