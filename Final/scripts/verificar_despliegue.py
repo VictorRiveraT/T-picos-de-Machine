@@ -3,11 +3,14 @@
 import argparse
 import json
 from pathlib import Path
+import sys
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 import uuid
 
-from catalogo import BASE_DIR
+BASE_DIR = Path(__file__).resolve().parents[1]
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
 
 
 def request_json(url, body=None, content_type=None):

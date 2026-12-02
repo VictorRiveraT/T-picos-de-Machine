@@ -11,5 +11,6 @@ descargas/
 resultados_*.json
 benchmark_latencia.png
 data/
+docs/
 *.pending
 imagenes/

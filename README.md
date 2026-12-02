@@ -52,7 +52,7 @@ Se construyó e implementó un modelo de traducción neuronal **Encoder-Decoder 
 │       ├── Dataset_(Traductor).ipynb        # Extracción, normalización, filtrado, deduplicación y EDA
 │       ├── Transformer_(Traductor)_300k.ipynb # Entrenamiento de la versión Piloto (300k pares, 8 épocas)
 │       └── Transformer_(Traductor)_2M.ipynb   # Entrenamiento de la versión Completa (2M pares, 15 épocas)
-├── Final/                                   # Buscador multimodal de imágenes con CLIP y FAISS (Proyecto Final)
+├── Final/                                   # Buscador multimodal de imágenes con CLIP y PostgreSQL + pgvector (Proyecto Final)
 ├── PC/                                      # Prácticas calificadas del curso (PC)
 ├── .gitignore                               # Exclusión de archivos pesados, entornos virtuales y resultados locales
 └── README.md                                # Documentación principal del repositorio

@@ -183,6 +183,8 @@
       padding: 0.75rem 0;
       display: none;
       z-index: 200;
+      max-height: 60vh;
+      overflow-y: auto;
       animation: fadeIn 0.15s ease-out;
     }
     .history-dropdown.active { display: block; }
@@ -229,6 +231,12 @@
       font-size: 0.92rem;
       font-weight: 600;
       flex: 1;
+      min-width: 0;
+    }
+    .history-item-left span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
     .history-item-left svg {
       width: 16px;
@@ -327,6 +335,19 @@
       display: flex;
       align-items: center;
       gap: 0.35rem;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .select-pill:hover {
+      background: var(--bg-hover);
+      border-color: #d4d4d4;
+    }
+
+    .select-pill svg.chevron-icon {
+      width: 14px;
+      height: 14px;
+      fill: var(--text-secondary);
+      flex-shrink: 0;
     }
 
     .select-pill select {
@@ -341,32 +362,31 @@
       max-width: 1440px;
       width: 100%;
       min-width: 0;
-      margin: 0.75rem auto 0;
+      margin: 0.85rem auto 0;
       padding: 0 1.5rem;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 0.5rem;
-      overflow-x: auto;
-      scrollbar-width: none;
-      -webkit-overflow-scrolling: touch;
     }
-    .chips-bar::-webkit-scrollbar { display: none; }
 
     .chip {
       background: var(--bg-secondary);
       color: var(--text-primary);
-      border: none;
+      border: 1px solid var(--border-color);
       border-radius: var(--pill-radius);
-      padding: 0.4rem 0.9rem;
-      font-size: 0.85rem;
+      padding: 0.42rem 0.95rem;
+      font-size: 0.84rem;
       font-weight: 600;
+      font-family: inherit;
       cursor: pointer;
       white-space: nowrap;
-      transition: all 0.2s;
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
       flex-shrink: 0;
     }
     .chip:hover {
       background: var(--bg-hover);
+      border-color: #d0d0d0;
       transform: translateY(-1px);
     }
 
@@ -429,6 +449,7 @@
       border-radius: var(--card-radius);
       padding: 1rem;
       align-items: center;
+      flex-wrap: wrap;
       gap: 1rem;
       box-shadow: var(--shadow-sm);
     }
@@ -439,9 +460,15 @@
       border-radius: 12px;
       object-fit: cover;
       border: 1px solid var(--border-color);
+      flex-shrink: 0;
     }
-    .preview-details { flex: 1; }
-    .preview-details h4 { font-size: 0.95rem; font-weight: 700; margin-bottom: 0.2rem; }
+    .preview-details { flex: 1; min-width: 160px; }
+    .preview-details h4 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 0.2rem;
+      word-break: break-word;
+    }
     .preview-details p { font-size: 0.8rem; color: var(--text-secondary); }
 
     /* PANEL BÚSQUEDA COMPUESTA (CIR) */
@@ -470,7 +497,7 @@
       .header-content {
         display: grid;
         grid-template-columns: auto auto minmax(0, 1fr) auto;
-        gap: 0.6rem;
+        gap: 0.65rem;
       }
       .brand { grid-column: 1; grid-row: 1; }
       .mode-tabs { grid-column: 2; grid-row: 1; }
@@ -482,14 +509,32 @@
         grid-row: 2;
         min-width: 0;
         max-width: 100%;
-        overflow-x: auto;
-        scrollbar-width: none;
+        flex-wrap: wrap;
       }
-      .search-filters::-webkit-scrollbar { display: none; }
-      .search-filters > * { flex-shrink: 0; }
+    }
+    @media (max-width: 1080px) {
+      .header-content {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        gap: 0.6rem;
+      }
+      .brand { grid-column: 1; grid-row: 1; }
+      .mode-tabs { grid-column: 2 / 4; grid-row: 1; justify-self: end; flex-wrap: wrap; }
+      .search-wrapper { grid-column: 1 / 3; grid-row: 2; min-width: 0; }
+      .search-submit { grid-column: 3; grid-row: 2; }
+      .search-filters { grid-column: 1 / -1; grid-row: 3; }
     }
     @media (max-width: 768px) {
-      .cir-card { flex-direction: column; }
+      .cir-card {
+        flex-direction: column;
+        padding: 1.25rem;
+        border-radius: 20px;
+        gap: 1.15rem;
+      }
+      .cir-image-col {
+        width: 100%;
+        max-width: 220px;
+        margin: 0 auto;
+      }
     }
     .cir-image-col {
       width: 200px;
@@ -597,12 +642,15 @@
     .translation-pill {
       background: #e3f2fd;
       color: #1565c0;
-      padding: 0.2rem 0.6rem;
+      padding: 0.25rem 0.65rem;
       border-radius: var(--pill-radius);
       font-weight: 600;
       display: flex;
       align-items: center;
+      flex-wrap: wrap;
       gap: 0.35rem;
+      max-width: 100%;
+      word-break: break-word;
     }
 
     /* MASONRY GRID PINTEREST */
@@ -621,39 +669,52 @@
     }
 
     @media (max-width: 768px) {
-      header { padding: 0.6rem 1rem; }
-      .header-content {
-        display: grid;
-        grid-template-columns: auto minmax(0, 1fr) auto;
-        gap: 0.6rem;
+      header { padding: 0.65rem 1rem; }
+      .chips-bar,
+      .status-bar,
+      .board-header,
+      .image-upload-panel,
+      .cir-panel,
+      main { padding-left: 1rem; padding-right: 1rem; }
+      .search-bar input[type="text"],
+      .cir-input { font-size: 16px; }
+      .status-text { flex-wrap: wrap; gap: 0.35rem; }
+      .board-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.75rem;
       }
-      .brand { grid-column: 1; grid-row: 1; }
-      .mode-tabs { grid-column: 2 / 4; grid-row: 1; justify-self: end; }
-      .search-wrapper { grid-column: 1 / 3; grid-row: 2; min-width: 0; }
-      .search-bar input[type="text"] { min-width: 0; }
-      .search-submit { grid-column: 3; grid-row: 2; }
-      .search-filters {
-        grid-column: 1 / -1;
-        grid-row: 3;
-        min-width: 0;
-        max-width: 100%;
-        overflow-x: auto;
-        scrollbar-width: none;
-      }
-      .search-filters::-webkit-scrollbar { display: none; }
-      .search-filters > * { flex-shrink: 0; }
-      .status-text { flex-wrap: wrap; }
+      .board-header h2 { font-size: 1.2rem; }
+      .board-actions { width: 100%; flex-wrap: wrap; }
+      .dropzone { padding: 1.6rem 1rem; }
     }
     @media (max-width: 600px) {
-      main { padding: 0 1rem; }
-      .masonry-grid { columns: 2; column-gap: 12px; }
+      main { margin: 1rem auto 2.5rem; }
+      .masonry-grid { columns: 2; column-gap: 10px; }
+      .pin-card { margin-bottom: 10px; border-radius: 12px; }
+      .pin-img, .pin-overlay { border-radius: 12px; }
       .brand-text { display: none; }
+      .brand-icon { width: 34px; height: 34px; font-size: 1.15rem; }
       .pill-btn span.label { display: none; }
-      .mode-tabs { gap: 0.3rem; }
-      .mode-tabs .pill-btn { padding: 0.55rem 0.65rem; }
+      .mode-tabs { gap: 0.35rem; }
+      .mode-tabs .pill-btn { padding: 0.5rem 0.65rem; min-height: 36px; }
+      .search-bar { padding: 0.25rem 0.5rem 0.25rem 0.85rem; }
+      .search-submit { padding: 0.5rem 0.85rem; font-size: 0.84rem; }
+      .select-pill { padding: 0.4rem 0.7rem; font-size: 0.78rem; }
+      .chips-bar { margin-top: 0.65rem; gap: 0.4rem; }
+      .chip { padding: 0.36rem 0.75rem; font-size: 0.78rem; }
+      .status-bar { font-size: 0.8rem; margin-top: 0.75rem; }
+      .pin-overlay { padding: 8px; }
+      .overlay-top { flex-wrap: wrap; gap: 4px; }
+      .sim-badge { font-size: 0.7rem; padding: 3px 6px; }
+      .btn-visual-search, .btn-save-pin { font-size: 0.72rem; padding: 4px 8px; }
+      .preview-container { flex-direction: column; align-items: stretch; }
+      .preview-img { width: 100%; height: 160px; }
+      .preview-container .pill-btn { justify-content: center; width: 100%; }
     }
-    @media (max-width: 360px) {
+    @media (max-width: 380px) {
       .masonry-grid { columns: 1; }
+      .mode-tabs .pill-btn { padding: 0.45rem 0.55rem; }
     }
 
     .pin-card {
@@ -824,9 +885,9 @@
       transform: translateX(-50%) translateY(100px);
       background: #111111;
       color: #ffffff;
-      padding: 0.75rem 1.4rem;
+      padding: 0.75rem 1.25rem;
       border-radius: var(--pill-radius);
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: 700;
       box-shadow: var(--shadow-lg);
       z-index: 1200;
@@ -835,6 +896,7 @@
       display: flex;
       align-items: center;
       gap: 0.5rem;
+      max-width: calc(100vw - 2rem);
       pointer-events: none;
     }
     .toast.show {
@@ -868,10 +930,6 @@
       position: relative;
     }
 
-    @media (max-width: 768px) {
-      .modal-card { flex-direction: column; max-height: 95vh; overflow-y: auto; }
-    }
-
     .modal-image-side {
       flex: 1.2;
       background: #111;
@@ -879,6 +937,7 @@
       align-items: center;
       justify-content: center;
       position: relative;
+      min-height: 240px;
     }
     .modal-image-side img {
       width: 100%;
@@ -893,6 +952,7 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      overflow-y: auto;
     }
 
     .modal-close {
@@ -902,8 +962,9 @@
       width: 40px;
       height: 40px;
       border-radius: 50%;
-      background: rgba(255,255,255,0.9);
-      border: none;
+      background: rgba(255,255,255,0.92);
+      border: 1px solid rgba(0,0,0,0.08);
+      box-shadow: var(--shadow-sm);
       cursor: pointer;
       display: flex;
       align-items: center;
@@ -917,6 +978,7 @@
     .modal-meta-top {
       display: flex;
       align-items: center;
+      flex-wrap: wrap;
       gap: 0.5rem;
       margin-bottom: 1.2rem;
     }
@@ -946,10 +1008,13 @@
     .modal-stats-row {
       display: flex;
       justify-content: space-between;
+      gap: 0.75rem;
       color: var(--text-secondary);
     }
     .modal-stats-row strong {
       color: var(--text-primary);
+      text-align: right;
+      word-break: break-all;
     }
 
     .modal-actions {
@@ -960,22 +1025,55 @@
 
     .modal-actions-row {
       display: flex;
+      flex-wrap: wrap;
       gap: 0.6rem;
     }
 
     .btn-large {
-      padding: 0.8rem 1.2rem;
+      padding: 0.8rem 1.1rem;
       border-radius: var(--pill-radius);
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       font-weight: 700;
       cursor: pointer;
       border: none;
+      text-decoration: none;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 0.5rem;
+      gap: 0.45rem;
       transition: all 0.2s;
-      flex: 1;
+      white-space: nowrap;
+    }
+    .modal-actions-row .btn-large {
+      flex: 1 1 120px;
+    }
+
+    @media (max-width: 768px) {
+      .modal-backdrop { padding: 0.75rem; }
+      .modal-card {
+        flex-direction: column;
+        max-height: 92vh;
+        overflow-y: auto;
+        border-radius: 22px;
+      }
+      .modal-image-side {
+        flex: none;
+        min-height: 200px;
+        max-height: 42vh;
+      }
+      .modal-image-side img {
+        max-height: 42vh;
+      }
+      .modal-info-side {
+        flex: none;
+        padding: 1.25rem 1.15rem 1.35rem;
+        overflow-y: visible;
+      }
+      .modal-title { font-size: 1.15rem; margin-bottom: 0.5rem; }
+      .modal-desc { font-size: 0.88rem; margin-bottom: 1rem; }
+      .modal-stats-list { padding: 0.85rem; font-size: 0.82rem; margin-bottom: 1.1rem; }
+      .btn-large { padding: 0.72rem 0.9rem; font-size: 0.86rem; }
+      .modal-close { top: 12px; right: 12px; width: 36px; height: 36px; }
     }
     .btn-large.primary {
       background: var(--pinterest-red);
@@ -1031,19 +1129,19 @@
 
       <!-- TABS TEXTO / IMAGEN / COMPUESTA / GUARDADOS -->
       <div class="controls mode-tabs">
-        <button id="tab-texto" class="pill-btn active" onclick="cambiarTab('texto')">
+        <button id="tab-texto" class="pill-btn active" onclick="cambiarTab('texto')" title="Búsqueda por texto" aria-label="Texto">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
           <span class="label">Texto</span>
         </button>
-        <button id="tab-imagen" class="pill-btn" onclick="cambiarTab('imagen')">
+        <button id="tab-imagen" class="pill-btn" onclick="cambiarTab('imagen')" title="Búsqueda por imagen" aria-label="Imagen">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12m-3.2 0a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg>
           <span class="label">Imagen</span>
         </button>
-        <button id="tab-compuesta" class="pill-btn" onclick="cambiarTab('compuesta')" title="Búsqueda Compuesta Multimodal: Imagen + Modificador de Texto">
+        <button id="tab-compuesta" class="pill-btn" onclick="cambiarTab('compuesta')" title="Búsqueda Compuesta Multimodal: Imagen + Modificador de Texto" aria-label="Compuesta">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5z"/></svg>
           <span class="label">Compuesta</span>
         </button>
-        <button id="tab-guardados" class="pill-btn saved-tab" onclick="mostrarPinesGuardados()">
+        <button id="tab-guardados" class="pill-btn saved-tab" onclick="mostrarPinesGuardados()" title="Mis pines guardados" aria-label="Guardados">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
           <span class="label">Guardados</span>
           <span class="badge-count" id="badge-saved-count">0</span>
@@ -1081,7 +1179,8 @@
       <!-- FILTROS: INDICE, UMBRAL Y CANTIDAD K -->
       <div class="controls search-filters">
         <div class="select-pill" title="Búsqueda vectorial PostgreSQL + pgvector">
-          <span id="label-indice">⚡ HNSW</span>
+          <span id="label-indice">Índice: HNSW</span>
+          <svg class="chevron-icon" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
           <select id="select-indice" onchange="actualizarIndiceUI()">
             <option value="hnsw" selected>HNSW (Aproximado / Escalable)</option>
             <option value="flat">Flat (Exacto / O(N))</option>
@@ -1089,7 +1188,8 @@
         </div>
 
         <div class="select-pill" title="Umbral de similitud mínima de confianza">
-          <span id="label-umbral">🎯 0%</span>
+          <span id="label-umbral">Umbral: 0%</span>
+          <svg class="chevron-icon" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
           <select id="select-umbral" onchange="actualizarUmbralUI()">
             <option value="0" selected>Umbral: 0% (Sin filtro)</option>
             <option value="0.22">Umbral: 22% (Leve)</option>
@@ -1101,30 +1201,27 @@
 
         <div class="select-pill" title="Cantidad de resultados">
           <span id="label-k">k: 6</span>
+          <svg class="chevron-icon" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
           <select id="select-k" onchange="actualizarK()">
             <option value="6" selected>6 resultados</option>
             <option value="12">12 resultados</option>
             <option value="24">24 resultados</option>
           </select>
         </div>
-
-        <a href="/v1" class="pill-btn" style="text-decoration: none; font-size: 0.82rem; background: #fff; border-color: #ccc;" title="Comparar con la primera versión (Mockup del PDF)">
-          📄 Ver Versión 1
-        </a>
       </div>
     </div>
   </header>
 
   <!-- CHIPS DE CONSULTA RAPIDA -->
   <div class="chips-bar" id="chips-bar">
-    <button class="chip" onclick="buscarChip('a sleeping cat')">🐱 Gatos durmiendo</button>
-    <button class="chip" onclick="buscarChip('sports car driving fast')">🏎️ Autos deportivos</button>
-    <button class="chip" onclick="buscarChip('delicious pizza with cheese')">🍕 Pizza gourmet</button>
-    <button class="chip" onclick="buscarChip('airplane flying in the blue sky')">✈️ Aviones en el cielo</button>
-    <button class="chip" onclick="buscarChip('dog playing on the beach')">🏖️ Perros en la playa</button>
-    <button class="chip" onclick="buscarChip('cup of hot coffee on wooden table')">☕ Taza de café</button>
-    <button class="chip" onclick="buscarChip('vintage bicycle in a street')">🚲 Bicicletas urbanas</button>
-    <button class="chip" onclick="buscarChip('snowboarder jumping on snowy mountain')">🏂 Snowboard en nieve</button>
+    <button class="chip" onclick="buscarChip('a sleeping cat')">Gatos durmiendo</button>
+    <button class="chip" onclick="buscarChip('sports car driving fast')">Autos deportivos</button>
+    <button class="chip" onclick="buscarChip('delicious pizza with cheese')">Pizza gourmet</button>
+    <button class="chip" onclick="buscarChip('airplane flying in the blue sky')">Aviones en el cielo</button>
+    <button class="chip" onclick="buscarChip('dog playing on the beach')">Perros en la playa</button>
+    <button class="chip" onclick="buscarChip('cup of hot coffee on wooden table')">Taza de café</button>
+    <button class="chip" onclick="buscarChip('vintage bicycle in a street')">Bicicletas urbanas</button>
+    <button class="chip" onclick="buscarChip('snowboarder jumping on snowy mountain')">Snowboard en nieve</button>
   </div>
 
   <!-- PANEL DE BUSQUEDA POR IMAGEN (DROPZONE) -->
@@ -1174,8 +1271,8 @@
             <div class="slider-container">
               <input type="range" id="cir-alpha-slider" min="0.1" max="0.9" step="0.05" value="0.6" oninput="actualizarLabelAlpha(this.value)">
               <div class="slider-labels">
-                <span id="label-alpha-img">🖼️ Imagen: 60%</span>
-                <span id="label-alpha-text">📝 Texto: 40%</span>
+                <span id="label-alpha-img">Imagen: 60%</span>
+                <span id="label-alpha-text">Texto: 40%</span>
               </div>
             </div>
           </div>
@@ -1215,7 +1312,7 @@
       <span id="status-modo-desc">Índice HNSW</span>
     </div>
     <div id="status-translation" class="translation-pill" style="display: none;">
-      <span>💡 Traducido al inglés:</span>
+      <span id="translation-label">Traducido al inglés:</span>
       <strong id="translation-text">"a sleeping cat"</strong>
     </div>
   </div>
@@ -1291,6 +1388,26 @@
     let archivoSeleccionado = null;
     let pinSeleccionado = null;
     let ultimosResultados = null;
+    const pinsEnMemoria = {};
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function abrirModalPorId(id, rank) {
+      const pin = pinsEnMemoria[id] || obtenerPinesGuardados()[id];
+      if (pin) abrirModal(pin, rank);
+    }
+
+    function toggleGuardarPinPorId(id, event) {
+      const pin = pinsEnMemoria[id] || obtenerPinesGuardados()[id];
+      if (pin) toggleGuardarPin(pin, event);
+    }
 
     // CIR STATE
     let cirPinId = '000000125850.jpg';
@@ -1355,7 +1472,7 @@
           porcentaje: pin.porcentaje || 100,
           caption: pin.caption || 'Fotografía guardada'
         };
-        mostrarToast('📌 Pin guardado en tu tablero');
+        mostrarToast('Pin guardado en tu tablero');
       }
 
       localStorage.setItem(STORAGE_KEY_SAVED, JSON.stringify(guardados));
@@ -1410,29 +1527,34 @@
         return;
       }
 
-      grid.innerHTML = listaPines.map((r, i) => `
-        <div class="pin-card" onclick='abrirModal(${JSON.stringify(r)}, ${i + 1})'>
-          <img class="pin-img" src="${r.url}" alt="${r.caption}" loading="lazy" onerror="this.src='https://placehold.co/400x300?text=Imagen'">
+      listaPines.forEach(r => { pinsEnMemoria[r.id] = r; });
+      grid.innerHTML = listaPines.map((r, i) => {
+        const idSafe = escapeHtml(r.id);
+        const capSafe = escapeHtml(r.caption);
+        return `
+        <div class="pin-card" onclick="abrirModalPorId('${idSafe}', ${i + 1})">
+          <img class="pin-img" src="${escapeHtml(r.url)}" alt="${capSafe}" loading="lazy" onerror="this.src='https://placehold.co/400x300?text=Imagen'">
           <div class="pin-overlay">
             <div class="overlay-top">
               <span class="sim-badge high">Colección</span>
               <div class="overlay-top-actions">
-                <button class="btn-visual-search" onclick="event.stopPropagation(); buscarSimilares('${r.id}')" title="Buscar imágenes similares">
+                <button class="btn-visual-search" onclick="event.stopPropagation(); buscarSimilares('${idSafe}')" title="Buscar imágenes similares">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12m-3.2 0a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg>
                   Similares
                 </button>
-                <button class="btn-save-pin saved" onclick="toggleGuardarPin(${JSON.stringify(r)}, event)" title="Quitar de guardados">
+                <button class="btn-save-pin saved" onclick="toggleGuardarPinPorId('${idSafe}', event)" title="Quitar de guardados">
                   Quitar
                 </button>
               </div>
             </div>
             <div class="overlay-bottom">
-              <div class="pin-caption">${r.caption}</div>
-              <div class="pin-rank">${r.id}</div>
+              <div class="pin-caption">${capSafe}</div>
+              <div class="pin-rank">${idSafe}</div>
             </div>
           </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
 
     function volverDeGuardados() {
@@ -1483,17 +1605,27 @@
         return;
       }
 
-      list.innerHTML = history.map(item => `
-        <div class="history-item" onclick="seleccionarHistorial('${item.replace(/'/g, "\\'")}')">
+      list.innerHTML = history.map((item, idx) => `
+        <div class="history-item" onclick="seleccionarHistorialIdx(${idx})">
           <div class="history-item-left">
             <svg viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>
-            <span>${item}</span>
+            <span>${escapeHtml(item)}</span>
           </div>
-          <button class="history-delete-btn" onclick="eliminarDeHistorial('${item.replace(/'/g, "\\'")}', event)" title="Eliminar de historial">✕</button>
+          <button class="history-delete-btn" onclick="eliminarDeHistorialIdx(${idx}, event)" title="Eliminar de historial">✕</button>
         </div>
       `).join('');
 
       dropdown.classList.add('active');
+    }
+
+    function seleccionarHistorialIdx(idx) {
+      const history = obtenerHistorial();
+      if (history[idx] !== undefined) seleccionarHistorial(history[idx]);
+    }
+
+    function eliminarDeHistorialIdx(idx, event) {
+      const history = obtenerHistorial();
+      if (history[idx] !== undefined) eliminarDeHistorial(history[idx], event);
     }
 
     function ocultarHistorial() {
@@ -1564,12 +1696,12 @@
 
     function actualizarIndiceUI() {
       const modo = document.getElementById('select-indice').value;
-      document.getElementById('label-indice').textContent = modo === 'hnsw' ? '⚡ HNSW' : '🎯 Flat';
+      document.getElementById('label-indice').textContent = modo === 'hnsw' ? 'Índice: HNSW' : 'Índice: Flat';
     }
 
     function actualizarUmbralUI() {
       const val = parseFloat(document.getElementById('select-umbral').value);
-      document.getElementById('label-umbral').textContent = `🎯 ${Math.round(val * 100)}%`;
+      document.getElementById('label-umbral').textContent = `Umbral: ${Math.round(val * 100)}%`;
       if (ultimosResultados && pestanaActual === 'texto') {
         ejecutarBusquedaTexto();
       }
@@ -1641,8 +1773,8 @@
       const alpha = parseFloat(val);
       const pctImg = Math.round(alpha * 100);
       const pctText = 100 - pctImg;
-      document.getElementById('label-alpha-img').textContent = `🖼️ Imagen: ${pctImg}%`;
-      document.getElementById('label-alpha-text').textContent = `📝 Texto: ${pctText}%`;
+      document.getElementById('label-alpha-img').textContent = `Imagen: ${pctImg}%`;
+      document.getElementById('label-alpha-text').textContent = `Texto: ${pctText}%`;
     }
 
     function seleccionarArchivoCIR(file) {
@@ -1695,29 +1827,32 @@
         return;
       }
 
+      data.resultados.forEach(r => { pinsEnMemoria[r.id] = r; });
       grid.innerHTML = data.resultados.map((r, i) => {
         const guardado = esPinGuardado(r.id);
+        const idSafe = escapeHtml(r.id);
+        const capSafe = escapeHtml(r.caption);
         return `
-        <div class="pin-card" onclick='abrirModal(${JSON.stringify(r)}, ${i + 1})'>
-          <img class="pin-img" src="${r.url}" alt="${r.caption}" loading="lazy" onerror="this.src='https://placehold.co/400x300?text=Imagen'">
+        <div class="pin-card" onclick="abrirModalPorId('${idSafe}', ${i + 1})">
+          <img class="pin-img" src="${escapeHtml(r.url)}" alt="${capSafe}" loading="lazy" onerror="this.src='https://placehold.co/400x300?text=Imagen'">
           <div class="pin-overlay">
             <div class="overlay-top">
               <span class="sim-badge ${r.score >= 0.28 ? 'high' : ''}">
                 ${r.porcentaje}% match
               </span>
               <div class="overlay-top-actions">
-                <button class="btn-visual-search" onclick="event.stopPropagation(); buscarSimilares('${r.id}')" title="Buscar imágenes similares a esta">
+                <button class="btn-visual-search" onclick="event.stopPropagation(); buscarSimilares('${idSafe}')" title="Buscar imágenes similares a esta">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12m-3.2 0a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg>
                   Similares
                 </button>
-                <button id="btn-save-${r.id}" class="btn-save-pin ${guardado ? 'saved' : ''}" onclick='toggleGuardarPin(${JSON.stringify(r)}, event)' title="Guardar pin en tu colección">
+                <button id="btn-save-${idSafe}" class="btn-save-pin ${guardado ? 'saved' : ''}" onclick="toggleGuardarPinPorId('${idSafe}', event)" title="Guardar pin en tu colección">
                   ${guardado ? 'Guardado ✓' : 'Guardar'}
                 </button>
               </div>
             </div>
             <div class="overlay-bottom">
-              <div class="pin-caption">${r.caption}</div>
-              <div class="pin-rank">#${i + 1} más similar · ${r.id}</div>
+              <div class="pin-caption">${capSafe}</div>
+              <div class="pin-rank">#${i + 1} más similar · ${idSafe}</div>
             </div>
           </div>
         </div>
@@ -1731,12 +1866,15 @@
       document.getElementById('status-modo-desc').textContent = `PostgreSQL pgvector: ${data.modo.toUpperCase()}`;
 
       const transEl = document.getElementById('status-translation');
+      const transLabel = document.getElementById('translation-label');
       if (data.traducido && data.query_procesada) {
         transEl.style.display = 'flex';
-        document.getElementById('translation-text').textContent = `"${data.query_original}" ➔ "${data.query_procesada}"`;
+        transLabel.textContent = 'Traducido al inglés:';
+        document.getElementById('translation-text').textContent = `"${data.query_original}" → "${data.query_procesada}"`;
       } else if (data.tipo === 'composed_image_retrieval' && data.traducido) {
         transEl.style.display = 'flex';
-        document.getElementById('translation-text').textContent = `CIR traducido: "${data.modificador_original}" ➔ "${data.modificador_procesado}"`;
+        transLabel.textContent = 'Modificador traducido:';
+        document.getElementById('translation-text').textContent = `"${data.modificador_original}" → "${data.modificador_procesado}"`;
       } else {
         transEl.style.display = 'none';
       }
@@ -1806,6 +1944,9 @@
     }
 
     async function buscarSimilares(idImagen) {
+      if (pestanaActual === 'guardados') {
+        cambiarTab('texto');
+      }
       const modo = document.getElementById('select-indice').value;
       const k = document.getElementById('select-k').value;
       const umbral = document.getElementById('select-umbral').value;
@@ -1820,7 +1961,8 @@
         renderizarResultados(data);
 
         document.getElementById('status-translation').style.display = 'flex';
-        document.getElementById('translation-text').textContent = `Visual Search a partir de ${idImagen}`;
+        document.getElementById('translation-label').textContent = 'Búsqueda visual:';
+        document.getElementById('translation-text').textContent = `Similares a ${idImagen}`;
       } catch (err) {
         console.error(err);
       }

@@ -6,11 +6,16 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import sys
 import time
 
 import numpy as np
 
-from catalogo import connect
+BASE_DIR = Path(__file__).resolve().parents[1]
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
+
+from app.catalogo import connect
 
 
 SCHEMA_VERSION = 3
@@ -153,7 +158,7 @@ if __name__ == "__main__":
     parser.add_argument("--queries", type=int, default=100)
     parser.add_argument("--k", type=int, default=10)
     parser.add_argument("--noise", type=float, default=0.02)
-    parser.add_argument("--output", type=Path, default=Path("reportes/resultados_escalabilidad_pgvector.json"))
-    parser.add_argument("--plot", type=Path, default=Path("reportes/escalabilidad_pgvector.png"))
+    parser.add_argument("--output", type=Path, default=BASE_DIR / "reportes/resultados_escalabilidad_pgvector.json")
+    parser.add_argument("--plot", type=Path, default=BASE_DIR / "reportes/escalabilidad_pgvector.png")
     parser.add_argument("--force", action="store_true")
     execute(parser.parse_args())

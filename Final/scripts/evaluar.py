@@ -4,10 +4,15 @@ import argparse
 from datetime import datetime, timezone
 import json
 from pathlib import Path
+import sys
 
 import numpy as np
 
-from catalogo import BASE_DIR, Catalog, connect
+BASE_DIR = Path(__file__).resolve().parents[1]
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
+
+from app.catalogo import Catalog, connect
 
 
 def execute(args):
@@ -24,7 +29,7 @@ def execute(args):
     rng = np.random.default_rng(42)
     selected = rng.choice(len(rows), size=min(args.muestra, len(rows)), replace=False)
     sample = [rows[i] for i in selected]
-    from embeddings import embed_texto
+    from app.embeddings import embed_texto
     catalog = Catalog()
     hits = {1: 0, 5: 0, 10: 0}
     reciprocal = 0.0
@@ -52,6 +57,6 @@ def execute(args):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--muestra", type=int, default=1000)
-    p.add_argument("--output", type=Path, default=Path("reportes/resultados_evaluacion_pgvector.json"))
+    p.add_argument("--output", type=Path, default=BASE_DIR / "reportes/resultados_evaluacion_pgvector.json")
     p.add_argument("--force", action="store_true")
     execute(p.parse_args())

@@ -14,17 +14,25 @@ import ijson
 from PIL import Image
 
 
-BASE_DIR = Path(__file__).resolve().parent
-SEED_MAPPING = BASE_DIR / "archivos.json"
+BASE_DIR = Path(__file__).resolve().parents[1]
 ANNOTATIONS_ZIP = BASE_DIR / "descargas/annotations.zip"
+VAL_CAPTIONS = BASE_DIR / "anotaciones/captions_val2017.json"
 IMAGES_DIR = BASE_DIR / "imagenes"
 MANIFEST = BASE_DIR / "data/train_manifest.json"
 SOURCE = "http://images.cocodataset.org/train2017/"
 
 
+def load_val_names():
+    if VAL_CAPTIONS.exists():
+        with VAL_CAPTIONS.open("rb") as source:
+            return {f"{int(item['id']):012d}.jpg" for item in ijson.items(source, "images.item")}
+    with zipfile.ZipFile(ANNOTATIONS_ZIP) as archive:
+        with archive.open("annotations/captions_val2017.json") as source:
+            return {f"{int(item['id']):012d}.jpg" for item in ijson.items(source, "images.item")}
+
+
 def selected_train_ids(target_total):
-    with SEED_MAPPING.open(encoding="utf-8") as source:
-        seed_names = set(json.load(source))
+    seed_names = load_val_names()
     needed = target_total - len(seed_names)
     if needed <= 0:
         raise ValueError("El objetivo debe superar el tamaño del conjunto base.")
@@ -78,8 +86,8 @@ def main():
     args = parser.parse_args()
     if args.workers < 1:
         parser.error("--workers debe ser positivo")
-    if not ANNOTATIONS_ZIP.exists() or not SEED_MAPPING.exists():
-        parser.error("Ejecuta primero python descargar_dataset.py para obtener COCO val2017 y las anotaciones")
+    if not ANNOTATIONS_ZIP.exists():
+        parser.error("Ejecuta primero python scripts/descargar_dataset.py para obtener COCO val2017 y las anotaciones")
     IMAGES_DIR.mkdir(parents=True, exist_ok=True)
     MANIFEST.parent.mkdir(parents=True, exist_ok=True)
     ids, seed_count = selected_train_ids(args.target)

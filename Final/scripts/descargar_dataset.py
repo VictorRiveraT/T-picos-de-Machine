@@ -1,7 +1,11 @@
 import os
+from pathlib import Path
 import shutil
 import urllib.request
 import zipfile
+
+BASE_DIR = Path(__file__).resolve().parents[1]
+os.chdir(BASE_DIR)
 
 URL_IMAGENES = "http://images.cocodataset.org/zips/val2017.zip"
 URL_ANOTACIONES = "http://images.cocodataset.org/annotations/annotations_trainval2017.zip"
@@ -38,4 +42,5 @@ descargar(URL_ANOTACIONES, "descargas/annotations.zip")
 with zipfile.ZipFile("descargas/annotations.zip") as z:
     z.extract("annotations/captions_val2017.json", ".")
 shutil.move("annotations/captions_val2017.json", "anotaciones/captions_val2017.json")
+shutil.rmtree("annotations", ignore_errors=True)
 print("Captions guardados en anotaciones/captions_val2017.json")

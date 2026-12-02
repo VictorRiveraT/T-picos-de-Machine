@@ -3,15 +3,19 @@
 import json
 import os
 from pathlib import Path
+import sys
 import zipfile
 
 import ijson
 
-from atributos import agrupar
+BASE_DIR = Path(__file__).resolve().parents[1]
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
+
+from app.atributos import agrupar
 
 
-BASE_DIR = Path(__file__).resolve().parent
-MAPPING = BASE_DIR / "archivos.json"
+VAL_CAPTIONS = BASE_DIR / "anotaciones/captions_val2017.json"
 MANIFEST = BASE_DIR / "data/train_manifest.json"
 ARCHIVE = BASE_DIR / "descargas/annotations.zip"
 OUTPUT = BASE_DIR / "data/coco_metadata.json"
@@ -22,22 +26,26 @@ def iter_items(archive, member, prefix):
         yield from ijson.items(source, prefix)
 
 
+def load_val_ids(archive):
+    if VAL_CAPTIONS.exists():
+        with VAL_CAPTIONS.open("rb") as source:
+            return {int(item["id"]) for item in ijson.items(source, "images.item")}
+    return {int(item["id"]) for item in iter_items(archive, "annotations/captions_val2017.json", "images.item")}
+
+
 def main():
     if not MANIFEST.exists() or not ARCHIVE.exists():
-        raise RuntimeError("Ejecuta primero python ampliar_dataset.py y conserva descargas/annotations.zip")
-    with MAPPING.open(encoding="utf-8") as source:
-        val_names = json.load(source)
+        raise RuntimeError("Ejecuta primero python scripts/ampliar_dataset.py y conserva descargas/annotations.zip")
     with MANIFEST.open(encoding="utf-8") as source:
         manifest = json.load(source)
-        train_ids = manifest["train_ids"]
-    val_ids = {int(Path(name).stem) for name in val_names}
-    train_ids = set(train_ids)
-    records = {
-        f"{image_id:012d}.jpg": {"split": split, "captions": [], "objects": set()}
-        for split, ids in (("val2017", val_ids), ("train2017", train_ids))
-        for image_id in ids
-    }
+        train_ids = set(manifest["train_ids"])
     with zipfile.ZipFile(ARCHIVE) as archive:
+        val_ids = load_val_ids(archive)
+        records = {
+            f"{image_id:012d}.jpg": {"split": split, "captions": [], "objects": set()}
+            for split, ids in (("val2017", val_ids), ("train2017", train_ids))
+            for image_id in ids
+        }
         for split, ids in (("val2017", val_ids), ("train2017", train_ids)):
             member = f"annotations/captions_{split}.json"
             for item in iter_items(archive, member, "annotations.item"):

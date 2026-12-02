@@ -7,10 +7,15 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import sys
 
 import numpy as np
 
-from catalogo import Catalog, connect
+BASE_DIR = Path(__file__).resolve().parents[1]
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
+
+from app.catalogo import Catalog, connect
 
 
 def execute(args):
@@ -77,6 +82,6 @@ def execute(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--muestra", type=int, default=500)
-    parser.add_argument("--output", type=Path, default=Path("reportes/resultados_evaluacion_imagenes.json"))
+    parser.add_argument("--output", type=Path, default=BASE_DIR / "reportes/resultados_evaluacion_imagenes.json")
     parser.add_argument("--force", action="store_true")
     execute(parser.parse_args())

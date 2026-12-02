@@ -12,11 +12,11 @@ from fastapi.staticfiles import StaticFiles
 from PIL import Image
 
 # Los recursos locales se resuelven desde la carpeta Final.
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(BASE_DIR)
 
-from embeddings import DEVICE, MODEL_NAME, embed_imagenes, embed_texto, traducir_a_ingles
-from catalogo import ensure_catalog
+from app.embeddings import DEVICE, MODEL_NAME, embed_imagenes, embed_texto, traducir_a_ingles
+from app.catalogo import ensure_catalog
 
 app = FastAPI(
     title="PinSearch - Buscador Multimodal de Imágenes",
@@ -199,7 +199,7 @@ def buscar_compuesta(
     texto_modificador: str = Form(..., min_length=1, description="Texto modificador que complementa la imagen"),
     peso_imagen: float = Form(0.6, ge=0.05, le=0.95, description="Peso de la imagen (alpha) vs texto (1 - alpha)"),
     k: int = Form(6, ge=1, le=48),
-    modo: str = Form("hnsw"),
+    modo: str = Form("hnsw", pattern="^(hnsw|flat)$"),
     umbral: float = Form(0.0, ge=0.0, le=1.0),
 ):
     """Búsqueda Compuesta Multimodal (Composed Image Retrieval - CIR).
@@ -266,13 +266,7 @@ def buscar_compuesta(
 @app.get("/")
 def home():
     """Ruta principal que sirve la interfaz web."""
-    return FileResponse("static/index.html")
-
-
-@app.get("/v1")
-def home_v1():
-    """Ruta alternativa para comparar con la primera versión (Mockup original del PDF)."""
-    return FileResponse("static/v1.html")
+    return FileResponse("static/index.html", headers={"Cache-Control": "no-cache, must-revalidate"})
 
 
 # Servir imágenes locales y estáticos

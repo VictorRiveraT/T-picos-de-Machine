@@ -8,11 +8,16 @@ import json
 import math
 import os
 from pathlib import Path
+import sys
 import time
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
-from catalogo import connect
+BASE_DIR = Path(__file__).resolve().parents[1]
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
+
+from app.catalogo import connect
 
 
 SCHEMA_VERSION = 1
@@ -51,7 +56,7 @@ def ejecutar(args):
     with connect() as conn:
         db_snapshot = conn.execute("SELECT count(*), max(id) FROM images").fetchone()
     source_hashes = {
-        "app_sha256": sha256_file(Path("app.py")),
+        "app_sha256": sha256_file(BASE_DIR / "app/main.py"),
         "database_snapshot": list(db_snapshot),
         "load_script_sha256": sha256_file(Path(__file__)),
     }
@@ -137,7 +142,7 @@ def main():
     parser.add_argument("--url", default="http://127.0.0.1:8000")
     parser.add_argument("--requests", type=int, default=24)
     parser.add_argument("--concurrency", nargs="+", type=int, default=[1, 4, 8])
-    parser.add_argument("--output", type=Path, default=Path("reportes/resultados_carga.json"))
+    parser.add_argument("--output", type=Path, default=BASE_DIR / "reportes/resultados_carga.json")
     parser.add_argument("--force", action="store_true", help="Volver a medir aunque haya un reporte válido")
     ejecutar(parser.parse_args())
 

@@ -9,7 +9,7 @@ from pgvector.psycopg import register_vector
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(__file__).resolve().parents[1]
 DATA_DIR = BASE_DIR / "data"
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://pinsearch:pinsearch_dev@127.0.0.1:5433/pinsearch")
 
