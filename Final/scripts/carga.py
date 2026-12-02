@@ -18,6 +18,7 @@ if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
 from app.catalogo import connect
+from app.model_config import MODEL_ID
 
 
 SCHEMA_VERSION = 1
@@ -46,6 +47,7 @@ def ejecutar(args):
         raise ValueError("Solicitudes y niveles de concurrencia deben ser positivos.")
     base_url = args.url.rstrip("/")
     config = {
+        "model_id": MODEL_ID,
         "url": base_url,
         "requests_per_level": args.requests,
         "concurrency": args.concurrency,
